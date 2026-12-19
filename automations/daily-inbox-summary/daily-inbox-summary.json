@@ -1,0 +1,233 @@
+{
+  "name": "Daily Inbox Summary",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 17 * * 1-5"
+            }
+          ]
+        }
+      },
+      "id": "561eccae-05c9-4487-be2b-85d261da5da1",
+      "name": "Weekdays at 17:00",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "3f469c15-e120-46eb-ae16-c31016e4b107",
+              "name": "sendTo",
+              "value": "you@example.com",
+              "type": "string"
+            },
+            {
+              "id": "1877d036-2a26-4112-974c-b2cef78a786b",
+              "name": "timezone",
+              "value": "Africa/Johannesburg",
+              "type": "string"
+            },
+            {
+              "id": "9f246e29-5359-4223-a689-d3ab4c603014",
+              "name": "labelClient",
+              "value": "Action: Client",
+              "type": "string"
+            },
+            {
+              "id": "cb7f2033-25c2-491c-ac00-79ae7f761ca6",
+              "name": "labelVA",
+              "value": "Action: VA",
+              "type": "string"
+            },
+            {
+              "id": "2171e90f-7c49-40b2-b9e3-85d5e33040de",
+              "name": "labelWaiting",
+              "value": "Waiting on Reply",
+              "type": "string"
+            },
+            {
+              "id": "abb65f69-a509-4645-84b8-a3e12bfed17c",
+              "name": "labelArchive",
+              "value": "Archive",
+              "type": "string"
+            },
+            {
+              "id": "ee3df981-70fe-4f20-aed9-1cbb2a9d7c93",
+              "name": "labelToday",
+              "value": "Today",
+              "type": "string"
+            },
+            {
+              "id": "2f98f48c-2ae9-46ac-aa1c-25990dc6c9ba",
+              "name": "labelWeek",
+              "value": "This week",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "4ae1d439-51e0-4c70-b950-f5341801babc",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "resource": "label",
+        "returnAll": true
+      },
+      "id": "7531aebe-514e-4688-8468-c7104b12d673",
+      "name": "Get Labels",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        660,
+        300
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "getAll",
+        "returnAll": true,
+        "filters": {
+          "q": "newer_than:1d -category:promotions -category:social"
+        }
+      },
+      "id": "641be912-4d38-42e0-8341-7d187cd75d12",
+      "name": "Get Today's Emails",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        880,
+        300
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      },
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "jsCode": "// Builds the end-of-day inbox summary described in the Inbox Management SOP.\nconst cfg = $('Settings').first().json;\nconst labels = {};\nfor (const l of $('Get Labels').all()) labels[l.json.id] = l.json.name;\n\nconst msgs = $input.all().map(i => i.json);\nconst has = (m, name) => (m.labelIds || []).some(id => (labels[id] || '').toLowerCase() === name.toLowerCase());\nconst line = m => `<li><b>${(m.From || '').replace(/<.*>/, '').trim()}</b>: ${m.Subject || '(no subject)'}</li>`;\n\nconst today    = msgs.filter(m => has(m, cfg.labelClient) && has(m, cfg.labelToday));\nconst week     = msgs.filter(m => has(m, cfg.labelClient) && has(m, cfg.labelWeek));\nconst handled  = msgs.filter(m => has(m, cfg.labelVA) || has(m, cfg.labelArchive));\nconst waiting  = msgs.filter(m => has(m, cfg.labelWaiting));\nconst unsorted = msgs.filter(m => (m.labelIds || []).includes('INBOX'));\n\nconst date = new Date().toLocaleDateString('en-ZA', { weekday: 'long', day: 'numeric', month: 'long', timeZone: cfg.timezone });\nconst section = (title, list) => `<h3>${title} (${list.length})</h3>` + (list.length ? `<ul>${list.map(line).join('')}</ul>` : '<p>Nothing.</p>');\n\nconst html = `<h2>Inbox Summary, ${date}</h2>`\n  + section('🔴 Needs your input today', today)\n  + section('🟡 Needs your input this week', week)\n  + section('✅ Handled today', handled)\n  + section('⏳ Waiting on', waiting)\n  + (unsorted.length ? `<p><i>Note: ${unsorted.length} email(s) still unsorted in the inbox.</i></p>` : '');\n\nreturn [{ json: { subject: `Inbox Summary, ${date}`, html, total: msgs.length } }];"
+      },
+      "id": "fe3f34e5-5006-41e7-ad29-d9357da3a1e1",
+      "name": "Build Summary",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.sendTo }}",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "5aabe89b-c0a3-4c3e-9843-e69f7623f0d4",
+      "name": "Email Summary",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1320,
+        300
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Weekdays at 17:00": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Get Labels",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Labels": {
+      "main": [
+        [
+          {
+            "node": "Get Today's Emails",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Today's Emails": {
+      "main": [
+        [
+          {
+            "node": "Build Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Summary": {
+      "main": [
+        [
+          {
+            "node": "Email Summary",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Johannesburg"
+  },
+  "pinData": {}
+}
