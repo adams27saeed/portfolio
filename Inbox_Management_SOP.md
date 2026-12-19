@@ -1,86 +1,113 @@
 # Inbox Management SOP
-**Prepared by:** Sa'eed Adams — Operations & Virtual Assistant Support
-**Purpose:** Standard operating procedure for managing a client's inbox to reduce response time, prevent dropped tasks, and maintain a clean, actionable inbox at all times.
+**Prepared by:** Sa'eed Adams, Operations & Project Support
+**Purpose:** A standard process for managing a client's inbox so replies go out faster, nothing gets dropped, and the inbox stays clean and easy to act on.
 
 ---
 
 ## 1. Objective
 
-Keep the inbox at (or near) zero unread/unactioned items, ensure nothing time-sensitive is missed, and give the client a fast, clear summary of what needs their personal attention versus what's been handled.
+Keep the inbox at or near zero unsorted emails, make sure nothing time-sensitive is missed, and give the client a quick, clear summary of what needs their attention and what has already been handled.
 
 ---
 
-## 2. Folder / Label Structure
+## 2. Label Structure
 
-All inboxes get organized into five working categories:
+Every inbox is organised into five working labels:
 
 | Label | Purpose |
 |---|---|
-| **Action Required — Client** | Only the client can respond (decisions, approvals, personal replies) |
-| **Action Required — VA** | I can handle directly (scheduling, routine replies, data entry) |
-| **Waiting on Reply** | Sent, awaiting response from a third party |
-| **FYI / Reference** | No action needed, kept for record |
-| **Archive** | Fully resolved, filed for search only |
+| **Action: Client** | Only the client can respond (decisions, approvals, personal replies) |
+| **Action: VA** | I can handle it directly (scheduling, routine replies, data entry) |
+| **Waiting on Reply** | Sent, waiting for a reply from someone else |
+| **FYI** | No action needed, kept for reference |
+| **Archive** | Fully resolved, kept for search only |
 
 ---
 
-## 3. Daily Triage Process
+## 3. Daily Triage
 
-1. **Sweep every new email within 2 hours of arrival** (business hours) — no email sits unread longer than that.
-2. **Sort immediately** into one of the five labels above. Nothing stays in the main inbox once reviewed.
-3. **Flag urgency** using a simple tag: 🔴 Same-day / 🟡 This week / 🟢 No rush.
-4. **Handle everything under "Action Required — VA" the same day** — draft replies, schedule meetings, forward to the right party, update trackers.
-5. **Draft replies for "Action Required — Client" items** where possible, so the client only needs to review and hit send — not write from scratch.
+1. **Check the inbox at least every 2 business hours.** Every new email is sorted within 2 business hours of arriving.
+2. **Sort straight away** into one of the five labels. Nothing stays in the main inbox once it has been read.
+3. **Tag urgency:** 🔴 Today / 🟡 This week / 🟢 No rush.
+4. **Clear everything under "Action: VA" the same day.** Draft replies, book meetings, forward to the right person, update trackers.
+5. **Draft replies for "Action: Client" emails** where possible, so the client only has to check and send.
 
 ---
 
 ## 4. Daily Summary to Client
 
-End of each working day, client receives a short summary (Slack, WhatsApp, or email — client's preference):
+At the end of each working day the client gets a short summary on Slack, WhatsApp or email (whichever they prefer):
 
-> **Inbox Summary — [Date]**
-> - 🔴 Needs your input today: [list, 1 line each]
-> - 🟡 Needs input this week: [list]
-> - ✅ Handled today: [count + brief description]
-> - ⏳ Waiting on: [list of outstanding third-party replies]
+> **Inbox Summary, [Date]**
+> - 🔴 Needs your input today: [one line each]
+> - 🟡 Needs your input this week: [list]
+> - ✅ Handled today: [count and short description]
+> - ⏳ Waiting on: [replies still outstanding from others]
 
-Keeps the client fully aware without needing to open the inbox themselves.
-
----
-
-## 5. Response-Time Rules
-
-- **Client-facing replies (on client's behalf):** drafted within 4 business hours, sent within 24 hours unless flagged urgent (same-day).
-- **Urgent/time-sensitive items:** flagged and actioned within 1 hour of identification.
-- **No email older than 48 hours remains unsorted.**
+The client stays up to date without having to open the inbox.
 
 ---
 
-## 6. Escalation Logic
+## 5. Response Times
 
-Escalate directly to client (bypass normal queue) if an email involves:
-- Legal, contractual, or financial commitments
-- Anything from a VIP contact list (client provides this on onboarding)
-- Anything explicitly marked urgent by the sender
-- Anything I'm not confident how to handle — never guess on the client's behalf
+| Type | Target |
+|---|---|
+| Sorting new email | Within 2 business hours |
+| Urgent or time-sensitive email | Actioned within 1 business hour of being spotted |
+| Replies sent on the client's behalf | Drafted within 4 business hours, sent within 1 business day |
+| Follow-up on "Waiting on Reply" | After 3 business days with no response |
+
+If I'm unavailable (exams, leave), the client is told in advance and the summary notes anything that will be slower than usual.
 
 ---
 
-## 7. Weekly Review
+## 6. Escalation
+
+Send straight to the client, outside the normal queue, if an email involves:
+- Legal, contract or money commitments
+- Anyone on the client's VIP list (agreed during onboarding)
+- Anything the sender marked as urgent
+- Anything I'm not sure how to handle. I never guess on the client's behalf.
+
+---
+
+## 7. Automations
+
+Simple rules that take the repetitive sorting off the table:
+
+- **Auto-labelling filters:** emails from known senders or with set keywords (invoices, bookings, newsletters) are labelled automatically in Gmail or Outlook.
+- **Newsletter and promo filter:** marketing emails skip the inbox and go straight to FYI.
+- **Daily summary draft:** an n8n workflow pulls the day's labelled emails and builds the summary in section 4, ready for me to check and send.
+- **Follow-up reminder:** anything in "Waiting on Reply" for 3 business days is flagged automatically.
+
+Everything automated is still checked by me. Automation handles the sorting, not the judgement.
+
+---
+
+## 8. Weekly Review
 
 Every Friday:
-- Archive everything fully resolved that week
-- Review "Waiting on Reply" — follow up on anything outstanding 3+ business days
-- Quick audit: is the labeling system still working, or does it need adjusting for this client's specific inbox patterns?
+- Archive everything resolved that week
+- Follow up on anything still in "Waiting on Reply"
+- Check the labels and filters are still working for this client, and adjust if their inbox has changed
 
 ---
 
-## 8. Tools
+## 9. Access and Privacy
 
-- Gmail / Outlook native labels & filters (client's existing platform — no new software forced on them)
-- Shared tracker (Google Sheet or Notion) logging anything requiring follow-up beyond same-day
-- Calendar integration for anything requiring a scheduled response or meeting
+- I use delegated access or a shared login set up by the client. I never ask for or store their main password in chats or documents.
+- Client emails are never forwarded to personal accounts or shared outside the agreed tools.
+- Access is removed the day the work ends.
 
 ---
 
-*This SOP is a template — adapted per client based on inbox volume, industry, and communication preferences during onboarding.*
+## 10. Tools
+
+- Gmail or Outlook labels and filters (the client's existing setup, no new software forced on them)
+- A shared tracker (Google Sheet or Notion) for anything that needs follow-up beyond today
+- Calendar access for booking meetings
+- n8n for the summary and follow-up automations
+
+---
+
+*This SOP is a template. It's adjusted for each client during onboarding based on their email volume, industry and how they like to communicate.*
