@@ -1,0 +1,570 @@
+{
+  "name": "Real Estate Lead Bot",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead",
+        "responseMode": "responseNode",
+        "options": {
+          "allowedOrigins": "*"
+        }
+      },
+      "id": "ef59b2f5-788e-45ca-b1b8-7c94dddbd842",
+      "name": "New Enquiry (Webhook)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        220,
+        300
+      ],
+      "webhookId": "cf30f389-eb48-4f7b-bb32-0016dea1cd3c"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e3fd1c20-225a-4538-85c2-89afacd701c2",
+              "name": "agencyName",
+              "value": "Your Agency Name",
+              "type": "string"
+            },
+            {
+              "id": "794de84a-4dcd-4a84-bc1e-936f350bfdd9",
+              "name": "agentName",
+              "value": "Agent Name",
+              "type": "string"
+            },
+            {
+              "id": "7d0f4985-877f-4e85-a220-fb193f92ccea",
+              "name": "agentEmail",
+              "value": "agent@example.com",
+              "type": "string"
+            },
+            {
+              "id": "a8ab2f1d-0271-441d-9e23-3cbc293cbab5",
+              "name": "sheetUrl",
+              "value": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit",
+              "type": "string"
+            },
+            {
+              "id": "d5a2c8bd-9e14-4294-94c4-7da57738a994",
+              "name": "geminiModel",
+              "value": "gemini-2.0-flash",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "c7f57b13-3f19-4495-8c77-e9e65723fb1e",
+      "name": "Settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Tidy the form data and give each lead an ID.\nconst b = $json.body || $json;\nconst lead = {\n  lead_id: 'L' + Date.now(),\n  received_at: new Date().toISOString(),\n  name: (b.name || '').trim(),\n  email: (b.email || '').trim().toLowerCase(),\n  phone: (b.phone || '').trim(),\n  property: (b.property || '').trim(),\n  message: (b.message || '').trim(),\n  status: 'New',\n  replied_at: '',\n  followed_up_at: ''\n};\nif (!lead.email) throw new Error('Lead has no email address');\nreturn [{ json: lead }];"
+      },
+      "id": "3d7c3116-4f2c-4439-b5a3-cc79c9d166e2",
+      "name": "Clean Lead",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Settings').first().json.sheetUrl }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "a0531639-46f4-4fa7-8a06-2084a31243a6",
+      "name": "Log Lead to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        880,
+        300
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://generativelanguage.googleapis.com/v1beta/models/{{ $('Settings').first().json.geminiModel }}:generateContent",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpQueryAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contents: [{ parts: [{ text: `You are writing on behalf of ${$('Settings').first().json.agentName} at ${$('Settings').first().json.agencyName}, a real estate agency in Cape Town. Write a short, warm, professional email reply (under 120 words) to a new property enquiry. Thank them by first name, refer to the property they asked about, answer only what can be answered without guessing, and suggest a viewing or a quick call. Do not invent prices, availability or details. Plain text only, no subject line, sign off as ${$('Settings').first().json.agentName}.\\n\\nName: ${$('Clean Lead').first().json.name}\\nProperty: ${$('Clean Lead').first().json.property}\\nMessage: ${$('Clean Lead').first().json.message}` }] }] }) }}",
+        "options": {}
+      },
+      "id": "6839bfdc-9090-470b-97ae-260d21114400",
+      "name": "AI Drafts Reply (Gemini)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        300
+      ],
+      "credentials": {
+        "httpQueryAuth": {
+          "id": "",
+          "name": "Gemini API key"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Clean Lead').first().json.email }}",
+        "subject": "=Re: your enquiry about {{ $('Clean Lead').first().json.property || 'a property' }}",
+        "emailType": "text",
+        "message": "={{ $json.candidates[0].content.parts[0].text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "e3d8e541-af06-448b-be91-0b441893f094",
+      "name": "Reply to Lead",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1320,
+        200
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Settings').first().json.agentEmail }}",
+        "subject": "=New lead: {{ $('Clean Lead').first().json.name }} ({{ $('Clean Lead').first().json.property }})",
+        "emailType": "text",
+        "message": "=New enquiry, already answered automatically.\n\nName: {{ $('Clean Lead').first().json.name }}\nEmail: {{ $('Clean Lead').first().json.email }}\nPhone: {{ $('Clean Lead').first().json.phone }}\nProperty: {{ $('Clean Lead').first().json.property }}\nMessage: {{ $('Clean Lead').first().json.message }}\n\nAuto-reply sent:\n{{ $('AI Drafts Reply (Gemini)').first().json.candidates[0].content.parts[0].text }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "fb4c44b8-a36e-4c44-854f-fa9c24511b31",
+      "name": "Alert Agent",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1320,
+        420
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Settings').first().json.sheetUrl }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead_id": "={{ $('Clean Lead').first().json.lead_id }}",
+            "status": "Replied",
+            "replied_at": "={{ new Date().toISOString() }}"
+          },
+          "matchingColumns": [
+            "lead_id"
+          ]
+        },
+        "options": {}
+      },
+      "id": "44efbfc7-6e78-4a2d-853e-103e7ee644ca",
+      "name": "Mark as Replied",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1540,
+        200
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, message: 'Thanks! We have received your enquiry.' }) }}",
+        "options": {}
+      },
+      "id": "31715b9e-9cac-4d3b-a48c-5ccc25c7853f",
+      "name": "Respond OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours"
+            }
+          ]
+        }
+      },
+      "id": "b93b1079-ea2c-4330-99fc-3260b9eb5983",
+      "name": "Every Hour",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        220,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "e3fd1c20-225a-4538-85c2-89afacd701c2",
+              "name": "agencyName",
+              "value": "Your Agency Name",
+              "type": "string"
+            },
+            {
+              "id": "794de84a-4dcd-4a84-bc1e-936f350bfdd9",
+              "name": "agentName",
+              "value": "Agent Name",
+              "type": "string"
+            },
+            {
+              "id": "7d0f4985-877f-4e85-a220-fb193f92ccea",
+              "name": "agentEmail",
+              "value": "agent@example.com",
+              "type": "string"
+            },
+            {
+              "id": "a8ab2f1d-0271-441d-9e23-3cbc293cbab5",
+              "name": "sheetUrl",
+              "value": "https://docs.google.com/spreadsheets/d/YOUR_SHEET_ID/edit",
+              "type": "string"
+            },
+            {
+              "id": "d5a2c8bd-9e14-4294-94c4-7da57738a994",
+              "name": "geminiModel",
+              "value": "gemini-2.0-flash",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "id": "9ee1b369-38ba-4e05-af23-829e174e4e95",
+      "name": "Settings (follow-up)",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        440,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Settings (follow-up)').first().json.sheetUrl }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "options": {}
+      },
+      "id": "808d4b01-8c5a-4fca-8f8c-7eda91dc77cc",
+      "name": "Read Leads",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        700
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Find leads that got the first reply 48+ hours ago and have not been followed up.\nconst cutoff = Date.now() - 48 * 60 * 60 * 1000;\nreturn $input.all().filter(i => {\n  const r = i.json;\n  return r.status === 'Replied' && r.replied_at && !r.followed_up_at && new Date(r.replied_at).getTime() < cutoff;\n});"
+      },
+      "id": "25dd616b-5dcb-463a-8d33-674069684ed2",
+      "name": "Due for Follow-up?",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        700
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $json.email }}",
+        "subject": "=Still interested in {{ $json.property || 'the property' }}?",
+        "emailType": "text",
+        "message": "=Hi {{ $json.name.split(' ')[0] }},\n\nJust checking in on your enquiry about {{ $json.property || 'the property' }}. Would you like to set up a viewing or a quick call this week? Reply here and I'll sort it out.\n\nKind regards,\n{{ $('Settings (follow-up)').first().json.agentName }}\n{{ $('Settings (follow-up)').first().json.agencyName }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "e74c5fbb-3969-4328-87c4-44a599067878",
+      "name": "Send Follow-up",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        1100,
+        700
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "update",
+        "documentId": {
+          "__rl": true,
+          "mode": "url",
+          "value": "={{ $('Settings (follow-up)').first().json.sheetUrl }}"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Leads"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "lead_id": "={{ $('Due for Follow-up?').item.json.lead_id }}",
+            "status": "Followed up",
+            "followed_up_at": "={{ new Date().toISOString() }}"
+          },
+          "matchingColumns": [
+            "lead_id"
+          ]
+        },
+        "options": {}
+      },
+      "id": "81ad8923-d2bc-4289-8771-98e79f48378d",
+      "name": "Mark Followed Up",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1320,
+        700
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "New Enquiry (Webhook)": {
+      "main": [
+        [
+          {
+            "node": "Settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings": {
+      "main": [
+        [
+          {
+            "node": "Clean Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clean Lead": {
+      "main": [
+        [
+          {
+            "node": "Log Lead to Sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Lead to Sheet": {
+      "main": [
+        [
+          {
+            "node": "AI Drafts Reply (Gemini)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Drafts Reply (Gemini)": {
+      "main": [
+        [
+          {
+            "node": "Reply to Lead",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Alert Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply to Lead": {
+      "main": [
+        [
+          {
+            "node": "Mark as Replied",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mark as Replied": {
+      "main": [
+        [
+          {
+            "node": "Respond OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every Hour": {
+      "main": [
+        [
+          {
+            "node": "Settings (follow-up)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Settings (follow-up)": {
+      "main": [
+        [
+          {
+            "node": "Read Leads",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Leads": {
+      "main": [
+        [
+          {
+            "node": "Due for Follow-up?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Due for Follow-up?": {
+      "main": [
+        [
+          {
+            "node": "Send Follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Follow-up": {
+      "main": [
+        [
+          {
+            "node": "Mark Followed Up",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Africa/Johannesburg"
+  },
+  "pinData": {}
+}

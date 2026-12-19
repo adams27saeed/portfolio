@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Property Enquiry</title>
+<style>
+  body { font-family: system-ui, sans-serif; background: #f4f6f8; margin: 0; padding: 40px 16px; color: #1f2933; }
+  form { max-width: 440px; margin: auto; background: #fff; padding: 28px; border-radius: 12px; box-shadow: 0 2px 12px rgba(0,0,0,.08); }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #1f3a5f; }
+  p.sub { margin: 0 0 20px; color: #616e7c; font-size: 14px; }
+  label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
+  input, textarea { width: 100%; box-sizing: border-box; padding: 10px; border: 1px solid #cbd2d9; border-radius: 8px; font: inherit; }
+  textarea { min-height: 90px; }
+  button { margin-top: 20px; width: 100%; padding: 12px; border: 0; border-radius: 8px; background: #1f3a5f; color: #fff; font-weight: 600; cursor: pointer; }
+  #status { margin-top: 14px; font-size: 14px; text-align: center; }
+</style>
+</head>
+<body>
+<form id="lead">
+  <h1>Interested in a property?</h1>
+  <p class="sub">Leave your details and we'll get back to you within minutes.</p>
+  <label for="name">Full name</label><input id="name" name="name" required>
+  <label for="email">Email</label><input id="email" name="email" type="email" required>
+  <label for="phone">Phone</label><input id="phone" name="phone">
+  <label for="property">Which property?</label><input id="property" name="property" placeholder="e.g. 2 bed flat in Sea Point">
+  <label for="message">Message</label><textarea id="message" name="message"></textarea>
+  <button type="submit">Send enquiry</button>
+  <div id="status"></div>
+</form>
+<script>
+  // Paste your n8n webhook Production URL here
+  const WEBHOOK_URL = "https://YOUR-N8N-URL/webhook/lead";
+
+  document.getElementById("lead").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const status = document.getElementById("status");
+    status.textContent = "Sending...";
+    const data = Object.fromEntries(new FormData(e.target));
+    try {
+      const res = await fetch(WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+      const out = await res.json();
+      status.textContent = out.message || "Sent!";
+      e.target.reset();
+    } catch (err) {
+      status.textContent = "Something went wrong. Please try again.";
+    }
+  });
+</script>
+</body>
+</html>
