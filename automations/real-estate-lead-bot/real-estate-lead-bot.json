@@ -6,9 +6,7 @@
         "httpMethod": "POST",
         "path": "lead",
         "responseMode": "responseNode",
-        "options": {
-          "allowedOrigins": "*"
-        }
+        "options": {}
       },
       "id": "ef59b2f5-788e-45ca-b1b8-7c94dddbd842",
       "name": "New Enquiry (Webhook)",

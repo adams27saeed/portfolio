@@ -38,9 +38,9 @@
     status.textContent = "Sending...";
     const data = Object.fromEntries(new FormData(e.target));
     try {
-      const res = await fetch(WEBHOOK_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
-      const out = await res.json();
-      status.textContent = out.message || "Sent!";
+      // Sent as a simple form post so the browser doesn't block it (no CORS setup needed)
+      await fetch(WEBHOOK_URL, { method: "POST", mode: "no-cors", body: new URLSearchParams(data) });
+      status.textContent = "Thanks! We'll be in touch within minutes.";
       e.target.reset();
     } catch (err) {
       status.textContent = "Something went wrong. Please try again.";
